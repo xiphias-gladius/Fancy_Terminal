@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mağaza Stok & Fiyat Terminali</title>
+  <style>
+    :root { --primary: #1e3a8a; --accent: #059669; --danger: #dc2626; --bg: #f1f5f9; --card: #ffffff; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #0f172a; padding-bottom: 40px; }
+    header { background: var(--primary); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .top-bar h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    .pin-btn { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .pin-btn.unlocked { background: #10b981; border-color: #10b981; }
+    .search-box { display: flex; gap: 8px; }
+    input[type="text"], select { width: 100%; padding: 11px 12px; border-radius: 8px; border: none; font-size: 15px; outline: none; }
+    select { width: 38%; background: #e2e8f0; color: #1e293b; font-weight: 600; }
+    .container { max-width: 800px; margin: 12px auto; padding: 0 12px; }
+    .stats { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 5px solid var(--primary); }
+    .card.low-stock { border-left-color: var(--danger); }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .code { font-size: 11px; background: #e2e8f0; color: #334155; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .cat { font-size: 11px; color: #64748b; margin-left: 4px; }
+    .title { font-size: 16px; font-weight: 700; margin: 6px 0 4px; color: #0f172a; }
+    .note { font-size: 12px; color: #475569; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8fafc; padding: 10px; border-radius: 8px; align-items: center; }
+    .price-box span { display: block; font-size: 11px; color: #64748b; }
+    .sale-price { font-size: 19px; font-weight: 800; color: var(--accent); }
+    .cost-price { font-size: 15px; font-weight: 700; color: #b45309; }
+    .stock-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .stock-badge { font-size: 16px; font-weight: 800; min-width: 48px; text-align: center; padding: 6px 8px; background: #e2e8f0; border-radius: 8px; }
+    .stock-badge.zero { background: #fee2e2; color: var(--danger); }
+    .btn-qty { width: 38px; height: 38px; border: none; border-radius: 8px; font-size: 20px; font-weight: 700; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; }
+    .btn-minus { background: #ef4444; }
+    .btn-plus { background: #2563eb; }
+    .btn-qty:disabled { opacity: 0.4; }
+    .loader { text-align: center; padding: 40px; color: #64748b; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="top-bar">
+    <h1>🚐 Karavan & Outdoor Terminal</h1>
+    <button id="pinBtn" class="pin-btn" onclick="togglePin()">🔒 Maliyet Gizli</button>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Ürün adı, kod veya not ara..." oninput="renderList()">
+    <select id="catFilter" onchange="renderList()">
+      <option value="ALL">Tümü</option>
+    </select>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <span id="countText">Yükleniyor...</span>
+    <span style="cursor:pointer; color:#2563eb; font-weight:600;" onclick="loadProducts()">↻ Yenile</span>
+  </div>
+  <div id="listArea"><div class="loader">Veriler Google Sheets'ten çekiliyor...</div></div>
+</div>
+
+<script>
+  // BURAYA APPS SCRIPT WEB UYGULAMASI LİNKİNİZİ YAPIŞTIRIN:
+  const API_URL = "https://script.google.com/macros/s/AKfycbw4AD09t-2P8k0Ol5x7_C-yWc5rePi1A4yhg47SINCenxFGeXeq3Q9hC1JfyJNo37gL/exec";
+
+  let allProducts = [];
+  let isUnlocked = false;
+
+  async function loadProducts() {
+    document.getElementById("listArea").innerHTML = '<div class="loader">Güncelleniyor...</div>';
+    try {
+      const res = await fetch(`${API_URL}?action=getProducts`);
+      const data = await res.json();
+      if (data.status === "success") {
+        allProducts = data.products;
+        populateCategories();
+        renderList();
+      } else {
+        alert("Hata: " + data.message);
+      }
+    } catch (err) {
+      document.getElementById("listArea").innerHTML = '<div class="loader">Bağlantı hatası! API_URL ayarını kontrol edin.</div>';
+    }
+  }
+
+  function populateCategories() {
+    const select = document.getElementById("catFilter");
+    const cats = [...new Set(allProducts.map(p => p.kategori))].sort();
+    select.innerHTML = '<option value="ALL">Tüm Kategoriler</option>';
+    cats.forEach(c => {
+      select.innerHTML += `<option value="${c}">${c}</option>`;
+    });
+  }
+
+  async function togglePin() {
+    if (isUnlocked) {
+      isUnlocked = false;
+      updatePinButton();
+      renderList();
+      return;
+    }
+    const entered = prompt("Yetkili 4 Haneli PIN Kodunu Girin:");
+    if (!entered) return;
+
+    const res = await fetch(`${API_URL}?action=verifyPin&pin=${encodeURIComponent(entered)}`);
+    const data = await res.json();
+    if (data.valid) {
+      isUnlocked = true;
+      updatePinButton();
+      renderList();
+    } else {
+      alert("Hatalı PIN kodu!");
+    }
+  }
+
+  function updatePinButton() {
+    const btn = document.getElementById("pinBtn");
+    if (isUnlocked) {
+      btn.textContent = "🔓 Maliyet Açık";
+      btn.classList.add("unlocked");
+    } else {
+      btn.textContent = "🔒 Maliyet Gizli";
+      btn.classList.remove("unlocked");
+    }
+  }
+
+  async function changeStock(row, delta, btnElement) {
+    btnElement.disabled = true;
+    try {
+      const res = await fetch(`${API_URL}?action=updateStock&row=${row}&delta=${delta}`);
+      const data = await res.json();
+      if (data.status === "success") {
+        const item = allProducts.find(p => p.row === row);
+        if (item) item.stok = data.newStock;
+        renderList();
+      }
+    } catch (e) {
+      alert("Stok güncellenemedi, internet bağlantınızı kontrol edin.");
+    }
+  }
+
+  function formatTL(num) {
+    return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(num);
+  }
+
+  function renderList() {
+    const q = document.getElementById("searchInput").value.toLowerCase().trim();
+    const cat = document.getElementById("catFilter").value;
+
+    const filtered = allProducts.filter(p => {
+      const matchCat = (cat === "ALL" || p.kategori === cat);
+      const matchQuery = !q || p.ad.toLowerCase().includes(q) || p.kod.toLowerCase().includes(q) || p.not.toLowerCase().includes(q);
+      return matchCat && matchQuery;
+    });
+
+    document.getElementById("countText").textContent = `${filtered.length} ürün listeleniyor`;
+    const area = document.getElementById("listArea");
+
+    if (filtered.length === 0) {
+      area.innerHTML = '<div class="loader">Eşleşen ürün bulunamadı.</div>';
+      return;
+    }
+
+    area.innerHTML = filtered.map(p => {
+      const margin = p.girisFiyati > 0 ? Math.round(((p.satisFiyati - p.girisFiyati) / p.girisFiyati) * 100) : 0;
+      return `
+        <div class="card ${p.stok <= 1 ? 'low-stock' : ''}">
+          <div class="card-header">
+            <div>
+              ${p.kod ? `<span class="code">${p.kod}</span>` : ''}
+              <span class="cat">${p.kategori}</span>
+            </div>
+          </div>
+          <div class="title">${p.ad}</div>
+          ${p.not ? `<div class="note">📍 ${p.not}</div>` : ''}
+          <div class="grid">
+            <div class="price-box">
+              <span>Satış Fiyatı</span>
+              <div class="sale-price">${formatTL(p.satisFiyati)}</div>
+              ${isUnlocked ? `<span style="margin-top:4px;">Giriş: <b class="cost-price">${formatTL(p.girisFiyati)}</b> (%${margin} kâr)</span>` : ''}
+            </div>
+            <div class="stock-controls">
+              <button class="btn-qty btn-minus" onclick="changeStock(${p.row}, -1, this)" ${p.stok <= 0 ? 'disabled' : ''}>−</button>
+              <div class="stock-badge ${p.stok === 0 ? 'zero' : ''}">${p.stok}</div>
+              <button class="btn-qty btn-plus" onclick="changeStock(${p.row}, 1, this)">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  loadProducts();
+</script>
+</body>
+</html>
