@@ -3,47 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Mağaza Stok & Fiyat Terminali</title>
+  <title>Fancy Terminal</title>
+
+  <!-- Fancy Uygulama İkonu ve Ana Ekran Ayarları -->
+  <link rel="icon" type="image/jpeg" href="Fancy_Logo_.jpg">
+  <link rel="apple-touch-icon" href="Fancy_Logo_.jpg">
+  <meta name="apple-mobile-web-app-title" content="Fancy Terminal">
+  <meta name="application-name" content="Fancy Terminal">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#18181b">
+
   <style>
-    :root { --primary: #1e3a8a; --accent: #059669; --danger: #dc2626; --bg: #f1f5f9; --card: #ffffff; }
+    :root {
+      --primary: #18181b;      /* Logo Siyah/Antrasit */
+      --gold: #e2b426;         /* Logo Altın Sarısı */
+      --accent: #059669;
+      --danger: #dc2626;
+      --bg: #f4f4f5;
+      --card: #ffffff;
+    }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: #0f172a; padding-bottom: 40px; }
-    header { background: var(--primary); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    body { margin: 0; background: var(--bg); color: #18181b; padding-bottom: 40px; }
+    header { background: var(--primary); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100; border-bottom: 3px solid var(--gold); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
     .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .top-bar h1 { font-size: 17px; margin: 0; font-weight: 700; }
-    .pin-btn { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
-    .pin-btn.unlocked { background: #10b981; border-color: #10b981; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 34px; height: 34px; border-radius: 50%; background: white; padding: 2px; object-fit: cover; border: 1.5px solid var(--gold); }
+    .brand h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: 0.3px; color: #ffffff; }
+    .brand span { color: var(--gold); }
+    .pin-btn { background: rgba(255,255,255,0.12); border: 1px solid var(--gold); color: var(--gold); padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 700; }
+    .pin-btn.unlocked { background: var(--gold); color: #18181b; border-color: var(--gold); }
     .search-box { display: flex; gap: 8px; }
     input[type="text"], select { width: 100%; padding: 11px 12px; border-radius: 8px; border: none; font-size: 15px; outline: none; }
-    select { width: 38%; background: #e2e8f0; color: #1e293b; font-weight: 600; }
+    select { width: 38%; background: #e4e4e7; color: #18181b; font-weight: 600; }
     .container { max-width: 800px; margin: 12px auto; padding: 0 12px; }
-    .stats { font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; justify-content: space-between; }
-    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 5px solid var(--primary); }
+    .stats { font-size: 12px; color: #52525b; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 5px solid var(--gold); }
     .card.low-stock { border-left-color: var(--danger); }
     .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .code { font-size: 11px; background: #e2e8f0; color: #334155; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
-    .cat { font-size: 11px; color: #64748b; margin-left: 4px; }
-    .title { font-size: 16px; font-weight: 700; margin: 6px 0 4px; color: #0f172a; }
-    .note { font-size: 12px; color: #475569; margin-bottom: 10px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8fafc; padding: 10px; border-radius: 8px; align-items: center; }
-    .price-box span { display: block; font-size: 11px; color: #64748b; }
+    .code { font-size: 11px; background: #fef9c3; color: #854d0e; border: 1px solid #fde047; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .cat { font-size: 11px; color: #71717a; margin-left: 4px; font-weight: 600; }
+    .title { font-size: 16px; font-weight: 700; margin: 6px 0 4px; color: #18181b; }
+    .note { font-size: 12px; color: #52525b; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #fafafa; padding: 10px; border-radius: 8px; align-items: center; border: 1px solid #f4f4f5; }
+    .price-box span { display: block; font-size: 11px; color: #71717a; }
     .sale-price { font-size: 19px; font-weight: 800; color: var(--accent); }
     .cost-price { font-size: 15px; font-weight: 700; color: #b45309; }
     .stock-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-    .stock-badge { font-size: 16px; font-weight: 800; min-width: 48px; text-align: center; padding: 6px 8px; background: #e2e8f0; border-radius: 8px; }
+    .stock-badge { font-size: 16px; font-weight: 800; min-width: 48px; text-align: center; padding: 6px 8px; background: #e4e4e7; border-radius: 8px; }
     .stock-badge.zero { background: #fee2e2; color: var(--danger); }
     .btn-qty { width: 38px; height: 38px; border: none; border-radius: 8px; font-size: 20px; font-weight: 700; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; }
     .btn-minus { background: #ef4444; }
-    .btn-plus { background: #2563eb; }
+    .btn-plus { background: #18181b; }
     .btn-qty:disabled { opacity: 0.4; }
-    .loader { text-align: center; padding: 40px; color: #64748b; font-weight: 600; }
+    .loader { text-align: center; padding: 40px; color: #71717a; font-weight: 600; }
   </style>
 </head>
 <body>
 
 <header>
   <div class="top-bar">
-    <h1>🚐 Karavan & Outdoor Terminal</h1>
+    <div class="brand">
+      <img src="Fancy_Logo_.jpg" alt="Fancy Logo">
+      <h1><span>FANCY</span> TERMINAL</h1>
+    </div>
     <button id="pinBtn" class="pin-btn" onclick="togglePin()">🔒 Maliyet Gizli</button>
   </div>
   <div class="search-box">
@@ -57,13 +80,13 @@
 <div class="container">
   <div class="stats">
     <span id="countText">Yükleniyor...</span>
-    <span style="cursor:pointer; color:#2563eb; font-weight:600;" onclick="loadProducts()">↻ Yenile</span>
+    <span style="cursor:pointer; color:#b45309; font-weight:700;" onclick="loadProducts()">↻ Yenile</span>
   </div>
   <div id="listArea"><div class="loader">Veriler Google Sheets'ten çekiliyor...</div></div>
 </div>
 
 <script>
-  // BURAYA APPS SCRIPT WEB UYGULAMASI LİNKİNİZİ YAPIŞTIRIN:
+  // BURAYA KENDİ APPS SCRIPT /exec LİNKİNİZİ YAPIŞTIRIN:
   const API_URL = "https://script.google.com/macros/s/AKfycbw4AD09t-2P8k0Ol5x7_C-yWc5rePi1A4yhg47SINCenxFGeXeq3Q9hC1JfyJNo37gL/exec";
 
   let allProducts = [];
