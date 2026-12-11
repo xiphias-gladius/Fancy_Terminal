@@ -16,8 +16,8 @@
 
   <style>
     :root {
-      --primary: #18181b;      /* Logo Siyah/Antrasit */
-      --gold: #e2b426;         /* Logo Altın Sarısı */
+      --primary: #18181b;
+      --gold: #e2b426;
       --accent: #059669;
       --danger: #dc2626;
       --bg: #f4f4f5;
@@ -56,6 +56,10 @@
     .btn-minus { background: #ef4444; }
     .btn-plus { background: #18181b; }
     .btn-qty:disabled { opacity: 0.4; }
+    .admin-actions { display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e4e4e7; }
+    .btn-edit { flex: 1; padding: 8px; border: 1px solid #d4d4d8; background: #ffffff; color: #18181b; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-sync { flex: 1; padding: 8px; border: none; background: #fef08a; color: #854d0e; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-sync:disabled { opacity: 0.6; }
     .loader { text-align: center; padding: 40px; color: #71717a; font-weight: 600; }
   </style>
 </head>
@@ -86,8 +90,7 @@
 </div>
 
 <script>
-  // BURAYA KENDİ APPS SCRIPT /exec LİNKİNİZİ YAPIŞTIRIN:
-  const API_URL = "https://script.google.com/macros/s/AKfycbw4AD09t-2P8k0Ol5x7_C-yWc5rePi1A4yhg47SINCenxFGeXeq3Q9hC1JfyJNo37gL/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbw4AD09t-2P8k0015x7_C-yWc5rePi1A4yhg47SINCenxFGeXeq3Q9hC1JfyJNo37gL/exec";
 
   let allProducts = [];
   let isUnlocked = false;
@@ -165,6 +168,55 @@
     }
   }
 
+  async function editPrice(row) {
+    const item = allProducts.find(p => p.row === row);
+    if (!item) return;
+
+    const yeniSatis = prompt(`${item.ad}\nYeni Satış Fiyatı (TL):`, item.satisFiyati);
+    if (yeniSatis === null) return;
+
+    const yeniGiris = prompt(`${item.ad}\nYeni Giriş/Maliyet Fiyatı (TL):`, item.girisFiyati);
+    if (yeniGiris === null) return;
+
+    const satisNum = parseFloat(yeniSatis.replace(",", "."));
+    const girisNum = parseFloat(yeniGiris.replace(",", "."));
+
+    try {
+      const res = await fetch(`${API_URL}?action=updatePrice&row=${row}&satis=${satisNum}&giris=${girisNum}`);
+      const data = await res.json();
+      if (data.status === "success") {
+        if (!isNaN(satisNum)) item.satisFiyati = satisNum;
+        if (!isNaN(girisNum)) item.girisFiyati = girisNum;
+        renderList();
+      }
+    } catch (e) {
+      alert("Fiyat güncellenemedi.");
+    }
+  }
+
+  async function syncSitePrice(row, btn) {
+    const eskiYazi = btn.textContent;
+    btn.textContent = "⏳ Çekiliyor...";
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${API_URL}?action=syncSinglePrice&row=${row}`);
+      const data = await res.json();
+      if (data.status === "success") {
+        const item = allProducts.find(p => p.row === row);
+        if (item) item.satisFiyati = data.newPrice;
+        renderList();
+      } else {
+        alert(data.message);
+        btn.textContent = eskiYazi;
+        btn.disabled = false;
+      }
+    } catch (e) {
+      alert("Bağlantı hatası.");
+      btn.textContent = eskiYazi;
+      btn.disabled = false;
+    }
+  }
+
   function formatTL(num) {
     return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(num);
   }
@@ -211,6 +263,12 @@
               <button class="btn-qty btn-plus" onclick="changeStock(${p.row}, 1, this)">+</button>
             </div>
           </div>
+          ${isUnlocked ? `
+            <div class="admin-actions">
+              <button class="btn-edit" onclick="editPrice(${p.row})">✏️ Fiyat Düzenle</button>
+              <button class="btn-sync" onclick="syncSitePrice(${p.row}, this)">🌐 Agus'tan Çek</button>
+            </div>
+          ` : ''}
         </div>
       `;
     }).join("");
